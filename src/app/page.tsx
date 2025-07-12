@@ -1,9 +1,6 @@
-
-
 "use client";
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import Image from 'next/image'; // Import Next.js Image component
 import * as LucideIcons from 'lucide-react';
 import Papa from 'papaparse'; // Import papaparse for CSV parsing
 import {
@@ -28,6 +25,19 @@ interface CsvDataRow {
   pm10: number;
 }
 
+// Add this new interface
+interface RawCsvParseRow {
+  timestamp?: string;
+  score?: number;
+  temp?: number;
+  humid?: number;
+  co2?: number;
+  voc?: number;
+  pm25?: number;
+  pm10?: number;
+  [key: string]: any; // Allows for unexpected columns
+}
+
 // Define the structure for weekly aggregated data
 interface WeeklyDataRow {
   weekLabel: string; // e.g., "Jul Week 1"
@@ -48,6 +58,7 @@ interface ProcessedSchoolData {
 }
 
 // Helper function to get a simplified week number (1-52) from a Date object
+// This is not ISO week, but sufficient for relative weekly grouping within a year
 const getWeekNumber = (d: Date): number => {
   const date = new Date(d.getTime());
   date.setHours(0, 0, 0, 0);
@@ -71,7 +82,7 @@ const aggregateDataWeekly = (data: CsvDataRow[]): WeeklyDataRow[] => {
       return;
     }
 
-    // const year = date.getFullYear(); // Removed unused variable 'year'
+  
     const month = date.toLocaleString('default', { month: 'short' });
     const week = getWeekNumber(date);
     const weekLabel = `${month} Week ${week}`;
@@ -86,11 +97,11 @@ const aggregateDataWeekly = (data: CsvDataRow[]): WeeklyDataRow[] => {
       });
     }
     const entry = weeklyMap.get(weekLabel)!;
+Object.keys(entry.sum).forEach((keyStr) => {
+  const key = keyStr as keyof CsvDataRow; // Assert key to be a key of CsvDataRow
+  entry.sum[key] += typeof row[key] === 'number' ? row[key] : Number(row[key]) || 0; // Ensure addition is always with a number
+});
 
-    Object.keys(entry.sum).forEach(key => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      entry.sum[key] += (row as any)[key] || 0;
-    });
     entry.count++;
   });
 
@@ -117,6 +128,7 @@ const aggregateDataWeekly = (data: CsvDataRow[]): WeeklyDataRow[] => {
 
 
 // Initial data structure for all schools and test spaces
+// This will be populated by fetching and parsing CSVs in useEffect
 const initialDataStructure: Record<string, Record<string, ProcessedSchoolData>> = {
   SCIT: {
     'plants': { temporal: [], pollutants: [], rawData: [] },
@@ -128,7 +140,7 @@ const initialDataStructure: Record<string, Record<string, ProcessedSchoolData>> 
   },
   SVAD: {
     'plants': { temporal: [], pollutants: [], rawData: [] },
-    'no-plants': { temporal: [], pollutants: [] , rawData: [] },
+    'no-plants': { temporal: [], pollutants: [], rawData: []  },
   },
   Architecture: {
     'plants': { temporal: [], pollutants: [], rawData: [] },
@@ -140,7 +152,7 @@ const initialDataStructure: Record<string, Record<string, ProcessedSchoolData>> 
   },
   'Sartaj Aziz': {
     'plants': { temporal: [], pollutants: [], rawData: [] },
-    'no-plants': { temporal: [], pollutants: [], rawData: []  },
+    'no-plants': { temporal: [], pollutants: [] , rawData: [] },
   },
   'Hostel Block': {
     'plants': { temporal: [], pollutants: [], rawData: [] },
@@ -221,9 +233,9 @@ export default function Home() {
   const [selectedPollutant, setSelectedPollutant] = useState('avgScore'); // Default to AQI (score)
   const [selectedMonth, setSelectedMonth] = useState('June'); // Default to June as per your request
   const [data, setData] = useState<Record<string, Record<string, ProcessedSchoolData>>>(initialDataStructure);
-  const [allSchoolsTestSpaceComparisonData, setAllSchoolsTestSpaceComparisonData] = useState<any[]>([]);
+  const [allSchoolsTestSpaceComparisonData, setAllSchoolsTestSpaceComparisonData] = useState<any[]>([]); // Renamed for clarity
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const [availableMonths, setAvailableMonths] = useState<typeof allPossibleMonths>([]);
+  const [availableMonths, setAvailableMonths] = useState<typeof allPossibleMonths>([]); // New state for available months
 
   // Function to fetch and parse CSV data for a given school, test space, and month
   const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' | 'no-plants', month: string): Promise<CsvDataRow[]> => {
@@ -232,6 +244,7 @@ export default function Home() {
     try {
       const response = await fetch(filePath);
       if (!response.ok) {
+        // console.error(`Failed to fetch ${filePath}: ${response.statusText}.`); // Log for debugging, but don't break flow
         return [];
       }
       const text = await response.text();
@@ -241,35 +254,33 @@ export default function Home() {
           dynamicTyping: true,
           skipEmptyLines: true,
           complete: (results) => {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const parsedData: CsvDataRow[] = results.data.filter((row: any) => {
-              const isValidTimestamp = !isNaN(new Date(row.timestamp).getTime());
-              const isValidScore = typeof row.score === 'number' && !isNaN(row.score);
-              return isValidTimestamp && isValidScore;
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            }).map((row: any) => ({
-              timestamp: row.timestamp,
-              score: row.score || 0,
-              temp: row.temp || 0,
-              humid: row.humid || 0,
-              co2: row.co2 || 0,
-              voc: row.voc || 0,
-              pm25: row.pm25 || 0,
-              pm10: row.pm10 || 0,
-            }));
-            resolve(parsedData);
-          },
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const parsedData: CsvDataRow[] = (results.data as RawCsvParseRow[]).filter((row) => {
+    const isValidTimestamp = !isNaN(new Date(row.timestamp || '').getTime());
+    const isValidScore = typeof row.score === 'number' && !isNaN(row.score);
+    return isValidTimestamp && isValidScore;
+  }).map((row) => ({
+    timestamp: row.timestamp || '',
+    score: row.score || 0,
+    temp: row.temp || 0,
+    humid: row.humid || 0,
+    co2: row.co2 || 0,
+    voc: row.voc || 0,
+    pm25: row.pm25 || 0,
+    pm10: row.pm10 || 0,
+  }));
+  resolve(parsedData);
+},
+
           error: (error: any) => {
             console.error(`Error parsing ${filePath}:`, error);
             reject(error);
           }
         });
       });
-    } catch (error) { // Added 'error' identifier
-      console.error(`Error fetching or parsing ${filePath}:`, error); // Now logs the error
-      return [];
-    }
+      } catch (_error) {
+        console.error(`Error fetching or parsing ${filePath}:`, _error);
+        return [];
+      }
   }, []);
 
   // New Effect hook to determine available months for the selected school
@@ -277,32 +288,34 @@ export default function Home() {
     const checkAvailableMonths = async () => {
       const foundMonths: typeof allPossibleMonths = [];
       for (const month of allPossibleMonths) {
+        // Check for testspace1 file existence for the selected school and month
         const fileName = `testspace1${month.key}.csv`;
         const filePath = `/data/${selectedSchool}/${fileName}`;
         try {
-          const response = await fetch(filePath, { method: 'HEAD' });
+          const response = await fetch(filePath, { method: 'HEAD' }); // Use HEAD request for efficiency
           if (response.ok) {
             foundMonths.push(month);
           }
-        } catch { // Removed unused 'error' variable
-          // console.log(`File not found for ${selectedSchool} - ${month.key}:`, error);
+        } catch (_error) {
+          // console.log(`File not found for ${selectedSchool} - ${month.key}:`, _error);
         }
       }
       setAvailableMonths(foundMonths);
+      // If the currently selected month is no longer available, default to the first available month
       if (foundMonths.length > 0 && !foundMonths.some(m => m.key === selectedMonth)) {
         setSelectedMonth(foundMonths[0].key);
       } else if (foundMonths.length === 0) {
-        setSelectedMonth('');
+        setSelectedMonth(''); // No months available
       }
     };
 
     checkAvailableMonths();
-  }, [selectedSchool, selectedMonth]); // Removed allPossibleMonths from dependency array as it's a constant
+  }, [selectedSchool,  selectedMonth]); // Re-run when selectedSchool changes
 
   // Effect hook to load data for the currently selected school, test space, and month
   useEffect(() => {
     const loadCurrentSchoolData = async () => {
-      if (!selectedMonth) return;
+      if (!selectedMonth) return; // Don't load if no month is selected
 
       const rawData = await fetchCsvData(selectedSchool, selectedTestSpace, selectedMonth);
       const aggregatedData = aggregateDataWeekly(rawData);
@@ -331,30 +344,29 @@ export default function Home() {
   // Effect hook to load comparison data for 'plants' vs 'no-plants' for the selected pollutant across all schools
   useEffect(() => {
     const loadAllSchoolsComparisonData = async () => {
-      if (!selectedMonth) return;
+      if (!selectedMonth) return; // Don't load if no month is selected
 
       const pollutantKeyForRawData = getRawDataKey(selectedPollutant);
-      const comparisonData: { school: string; plants: number; noPlants: number }[] = [];
+      const comparisonData: any[] = [];
 
       for (const school of schools) {
         const plantsDataRaw = await fetchCsvData(school, 'plants', selectedMonth);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const avgPlants = plantsDataRaw.reduce((sum, row) => sum + (row as any)[pollutantKeyForRawData] || 0, 0) / (plantsDataRaw.length || 1);
+const avgPlants = plantsDataRaw.reduce((sum, row) => sum + (Number(row[pollutantKeyForRawData]) || 0), 0) / (plantsDataRaw.length || 1);
 
-        const noPlantsDataRaw = await fetchCsvData(school, 'no-plants', selectedMonth);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const avgNoPlants = noPlantsDataRaw.reduce((sum, row) => sum + (row as any)[pollutantKeyForRawData] || 0, 0) / (noPlantsDataRaw.length || 1);
+const noPlantsDataRaw = await fetchCsvData(school, 'no-plants', selectedMonth);
+const avgNoPlants = noPlantsDataRaw.reduce((sum, row) => sum + (Number(row[pollutantKeyForRawData]) || 0), 0) / (noPlantsDataRaw.length || 1);
 
-        comparisonData.push({
-          school: school,
-          plants: parseFloat(avgPlants.toFixed(2)),
-          noPlants: parseFloat(avgNoPlants.toFixed(2))
-        });
+comparisonData.push({
+  school: school,
+  plants: parseFloat(avgPlants.toFixed(2)),
+  noPlants: parseFloat(avgNoPlants.toFixed(2))
+});
+
       }
       setAllSchoolsTestSpaceComparisonData(comparisonData);
     };
     loadAllSchoolsComparisonData();
-  }, [selectedPollutant, selectedMonth, fetchCsvData]); // Removed 'schools' from dependency array as it's a constant
+  }, [selectedPollutant, selectedMonth, fetchCsvData]); // Added 'schools' to dependency array
 
 
   // Memoized data for the currently selected school and test space
@@ -379,18 +391,19 @@ export default function Home() {
 
   // Calculate Average, Min, Max for the selected pollutant in the current temporal data
   const { avgValue, minValue, maxValue } = useMemo(() => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const values = currentSchoolTemporalData.map(row => (row as any)[selectedPollutant])
-                                            .filter(value => typeof value === 'number' && !isNaN(value));
+  const values = currentSchoolTemporalData
+    .map(row => row[selectedPollutant as keyof WeeklyDataRow]) // Cast selectedPollutant to keyof WeeklyDataRow
+    .filter(value => typeof value === 'number' && !isNaN(value));
+
 
     if (values.length === 0) {
       return { avgValue: 0, minValue: 0, maxValue: 0 };
     }
 
-    const sum = values.reduce((acc, val) => acc + val, 0);
-    const avg = sum / values.length;
-    const min = Math.min(...values);
-    const max = Math.max(...values);
+    const sum = values.reduce((acc, val) => Number(acc) + Number(val), 0);
+    const avg = Number(sum) / values.length;
+    const min = Math.min(...values.map(Number));
+    const max = Math.max(...values.map(Number));
 
     return { avgValue: parseFloat(avg.toFixed(2)), minValue: parseFloat(min.toFixed(2)), maxValue: parseFloat(max.toFixed(2)) };
   }, [currentSchoolTemporalData, selectedPollutant]);
@@ -407,8 +420,7 @@ export default function Home() {
       if (isNaN(date.getTime())) return;
 
       const hour = date.getHours();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const pollutantValue: number = (row as any)[pollutantKeyForRawData];
+      const pollutantValue = row[pollutantKeyForRawData];
 
       if (typeof pollutantValue === 'number' && !isNaN(pollutantValue)) {
         if (!hourlySums[hour]) {
@@ -463,12 +475,11 @@ export default function Home() {
     : 'bg-gradient-to-br from-blue-50 to-indigo-100 text-gray-800';
   const cardClasses = isDarkMode ? 'bg-gray-900 shadow-2xl' : 'bg-white shadow-lg';
   const headerClasses = isDarkMode ? 'bg-gray-900 shadow-lg' : 'bg-white shadow-sm';
-  // Removed unused variables: buttonPrimaryClasses, buttonSecondaryClasses, awarenessBoxClasses
   const buttonActiveClasses = isDarkMode ? 'bg-green-700 text-white shadow-md' : 'bg-green-500 text-white shadow-md';
   const buttonInactiveClasses = isDarkMode ? 'bg-gray-800 text-gray-300 hover:bg-gray-700' : 'bg-white text-gray-700 hover:bg-green-100';
   const buttonRedActiveClasses = isDarkMode ? 'bg-red-700 text-white shadow-md' : 'bg-red-500 text-white shadow-md';
   const buttonRedInactiveClasses = isDarkMode ? 'bg-gray-800 text-gray-300 hover:bg-gray-700' : 'bg-white text-gray-700 hover:bg-red-100';
-
+ 
 
   return (
     <div className={`min-h-screen font-lato transition-colors duration-300 ${themeClasses}`}>
@@ -479,19 +490,26 @@ export default function Home() {
           font-family: 'Lato', sans-serif;
         }
       `}</style>
-      {/* Header section of the dashboard */}
-      <header className={`py-4 px-6 flex flex-col sm:flex-row items-center justify-between rounded-b-xl ${headerClasses}`}>
-        <div className="flex items-center space-x-3 mb-4 sm:mb-0">
-          <LucideIcons.Home className="text-blue-600" size={30} />
-          <h1 className="text-3xl font-extrabold">BNU AQI Dashboard</h1>
+       {/* Header section of the dashboard */}
+       <header className={`py-4 px-6 flex flex-col sm:flex-row items-center justify-between rounded-b-xl ${headerClasses}`}>
+         <div className="flex items-center space-x-3 mb-4 sm:mb-0">
+            <img
+                src="./logo-aqi.png"
+                alt="Sensors capturing data"
+                className="rounded-lg shadow-md w-20 h-auto object-cover"
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  target.onerror = null;
+                  target.src = 'https://placehold.co/600x400/CCCCCC/000000?text=Image+Not+Available';
+                }}
+              />
+          {/* <h1 className="text-3xl font-extrabold">BNU AQI Dashboard</h1> */}
         </div>
+          <h1 className="text-4xl font-extrabold ml-auto mr-auto text-center text-gray-900 bg-white/20 backdrop-blur-sm px-8 py-4 rounded-2xl shadow-2xl border border-white/30">
+    BNU AQI Dashboard
+  </h1>
         <div className="flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 sm:space-x-4">
-          {/* Awareness/Description Box */}
-          <div className={`p-2 px-4 rounded-lg shadow-inner ${isDarkMode ? 'bg-purple-900 text-purple-300' : 'bg-purple-100 text-purple-800'}`}>
-            <p className="font-medium">
-              <span className="font-bold">Awareness/Description:</span> Monitor air quality for a healthier environment.
-            </p>
-          </div>
+   
           {/* Dark Mode Toggle Button */}
           <button
             onClick={toggleDarkMode}
@@ -706,33 +724,35 @@ export default function Home() {
       </main>
 
       {/* New Section: About Our Sensors */}
-      <section className="p-6 max-w-7xl mx-auto">
-        <div className={`flex flex-col md:flex-row gap-6 ${cardClasses}`}>
-          {/* Left div (40%) - Text Content */}
-          <div className="w-full md:w-2/5 p-6 rounded-xl flex flex-col justify-center">
-            <h2 className="text-2xl font-bold mb-4 text-blue-600">About Our Sensors & Data Collection</h2>
-            <p className="text-lg leading-relaxed">
-              Our advanced air quality sensors continuously monitor various pollutants in real-time.
+     <section className="p-6 max-w-7xl mx-auto">
+         <div className={`flex flex-col md:flex-row gap-6 ${cardClasses}`}>
+           {/* Left div (40%) - Text Content */}
+           <div className="w-full md:w-2/5 p-6 rounded-xl flex flex-col justify-center">
+             <h2 className="text-6xl font-bold mb-4 text-blue-600">About Sensors & Data Collection</h2>
+            <p className="text-lg leading-relaxed text-justify">
+               Our advanced air quality sensors continuously monitor various pollutants in real-time.
               These sensors are strategically placed in different test spaces, including areas with plants and without,
-              to gather comprehensive data on environmental factors affecting air quality.
+               to gather comprehensive data on environmental factors affecting air quality.
               The data collected helps us analyze trends, identify peak pollution hours,
               and understand the impact of various interventions, such as the presence of indoor plants.
               This continuous monitoring is crucial for maintaining a healthy and safe environment for everyone at BNU.
-            </p>
-          </div>
-          {/* Right div (60%) - Image of Sensors */}
+             </p>
+           </div>
+           {/* Right div (60%) - Image of Sensors */}
           <div className="w-full md:w-3/5 p-6 rounded-xl flex items-center justify-center">
-            <Image
-              src="/awair.png"
-              alt="Sensors capturing data"
-              className="rounded-lg shadow-md w-full h-auto object-cover max-h-136"
-              width={600} // Add width for Next/Image
-              height={400} // Add height for Next/Image
-              priority // Prioritize loading for LCP
-            />
-          </div>
-        </div>
-      </section>
+             <img
+               src="https://cdn.prod.website-files.com/606ca67e54e3f68fa1be1f6b/608199cf31eaf43fa38b5d83_element_product_only.png"
+               alt="Sensors capturing data"
+               className="rounded-lg shadow-md w-full h-auto object-cover max-h-137"
+               onError={(e) => {
+                 const target = e.currentTarget;
+                 target.onerror = null;
+                 target.src = 'https://placehold.co/600x400/CCCCCC/000000?text=Image+Not+Available';
+               }}
+             />
+           </div>
+         </div>
+       </section>
 
       {/* New Section: PM2.5 Information */}
       <section className="p-6 max-w-7xl mx-auto mt-8">
@@ -773,7 +793,7 @@ export default function Home() {
                   tick={{
                     fontSize: 12,
                     fill: isDarkMode ? '#ccc' : '#333',
-                   
+                    
                     width: 140,
                   }}
                   label={{
@@ -816,71 +836,80 @@ export default function Home() {
               unseen threat to air quality.
             </p>
             <div className="w-full flex items-center justify-center mt-6">
-              <Image
-                src="/pm25.png" // Your PM2.5 comparison image
+              <img
+                src="./pm25.png" // Your PM2.5 comparison image
                 alt="PM2.5 size comparison"
-                className="rounded-lg shadow-md w-full h-auto object-contain max-h-66"
-                width={800} // Add width for Next/Image
-                height={400} // Add height for Next/Image
+                className="rounded-lg shadow-md w-full h-auto object-contain max-h-76"
+              
               />
             </div>
           </div>
         </div>
       </section>
 
-      {/* New Section: Program Leads */}
+
+
+  {/* New Section: Program Leads */}
       <section className="p-6 max-w-7xl mx-auto mt-8">
         <div className={`grid grid-cols-1 md:grid-cols-3 gap-8 ${cardClasses} p-6 rounded-xl`}>
           {/* Heading moved inside the main div */}
-          <div className="md:col-span-3 text-center">
-            <h2 className="text-3xl font-bold mb-8 text-blue-600 dark:text-blue-400">Program Leads</h2>
+          <div className="md:col-span-3 text-center"> {/* This div spans all 3 columns on medium screens and up */}
+            <h2 className="text-3xl font-bold mb-8 text-blue-600 dark:text-blue-700">Program Leads</h2>
           </div>
           {/* Profile Card 1 */}
           <div className="flex flex-col items-center text-center p-4 rounded-lg shadow-md">
-            <Image
+            <img
               src="https://static.tossdown.com/bnu/6ac8ea42-c8d3-4df4-9ac0-ef51236d7908.webp"
               alt="Program Lead 1"
               className="rounded-full w-36 h-36 object-cover mb-4 border-4 border-blue-300 dark:border-blue-700"
-              width={144} // Add width for Next/Image
-              height={144} // Add height for Next/Image
+
             />
-            <h3 className="text-xl font-semibold mb-2 text-gray-800 dark:text-gray-100">Dr. Jane Doe</h3>
+            <h3 className="text-xl font-semibold mb-2 text-gray-800 dark:text-gray-500">Dr. Moeed Yousuf</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              Lead Researcher in Environmental Science. Specializes in air quality monitoring and sustainable solutions.
-            </p>
+         Dr. Moeed Yusuf, a prominent scholar in Political Science and International Relations,
+          has taught at leading institutions including Boston University, LUMS.
+           Served as Pakistan’s youngest National Security Adviser and held senior roles at Harvard’s Kennedy School and the U.S.
+            Institute of Peace. Author of Brokered Bargaining (Stanford, 2018), currently a Senior Fellow at Harvard’s Belfer Center and policy advisor for the Indoor AQI Program.
+
+   </p>
           </div>
 
           {/* Profile Card 2 */}
           <div className="flex flex-col items-center text-center p-4 rounded-lg shadow-md">
-            <Image
+            <img
               src="https://static.tossdown.com/bnu/f1250d06-600e-424c-9ce3-5babe8f53949.webp"
               alt="Program Lead 2"
               className="rounded-full w-36 h-36 object-cover mb-4 border-4 border-blue-300 dark:border-blue-700"
-              width={144} // Add width for Next/Image
-              height={144} // Add height for Next/Image
+
             />
-            <h3 className="text-xl font-semibold mb-2 text-gray-800 dark:text-gray-100">Prof. John Smith</h3>
+            <h3 className="text-xl font-semibold mb-2 text-gray-800 dark:text-gray-500">Dr. Usman Nazir</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              Head of Data Analytics. Expertise in statistical modeling and visualization of complex environmental data.
+              Dr. Usman Nazir is Research Scientist and Group Head at Beaconhouse National University’s Center for AI Research. With expertise in satellite imagery and remote sensing, he contributed at LUMS, Oxford & Leeds on poverty mapping, environmental health, and vehicle emissions. He published, earning Facebook CV4GC and Commonwealth Split-Site PhD Scholarship.
             </p>
           </div>
 
           {/* Profile Card 3 */}
           <div className="flex flex-col items-center text-center p-4 rounded-lg shadow-md">
-            <Image
-              src="/abubakr.webp" // Corrected path for public directory
+            <img
+              src="./abubakr.webp"
               alt="Program Lead 3"
               className="rounded-full w-36 h-36 object-cover mb-4 border-4 border-blue-300 dark:border-blue-700"
-              width={144} // Set the width based on w-36
-              height={144} // Set the height based on h-36
+       
             />
-            <h3 className="text-xl font-semibold mb-2 text-gray-800 dark:text-gray-100">Dr. Sarah Lee</h3>
+            <h3 className="text-xl font-semibold mb-2 text-gray-800 dark:text-gray-500">Hafiz Muhammad Abubakar</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              Environmental Health Specialist. Focuses on the public health implications of air pollution.
-            </p>
+               Associate Researcher and Lead Data Analyst with expertise in statistical modeling, geospatial analysis, and remote sensing.
+               Published at NeurIPS, AAAI, ICONIP, and IGARSS on topics including air pollution mapping, flood impact, and waste classification.
+              Work focuses on delivering actionable insights that bridge data science with real-world environmental and policy applications.  </p>
           </div>
         </div>
       </section>
+
+
+
+
+
+
 
       {/* Footer Section */}
       <footer className={`mt-8 py-8 px-6 ${headerClasses} rounded-t-xl`}>
@@ -888,12 +917,15 @@ export default function Home() {
           {/* Section 1: Logo and Initiative Brief */}
           <div>
             <div className="flex items-center mb-4">
-              <Image
-                src="/logo-aqi.png"
+              <img
+                src="./logo-aqi.png"
                 alt="BNU AQI Logo"
                 className="rounded-lg shadow-md w-20 h-auto object-cover"
-                width={80}
-                height={80}
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  target.onerror = null;
+                  target.src = 'https://placehold.co/600x400/CCCCCC/000000?text=Image+Not+Available';
+                }}
               />
             </div>
             <h3 className="text-2xl font-extrabold">BNU AQI Initiative</h3>
