@@ -306,6 +306,65 @@ export default function Home() {
 
 
 
+  // // Function to fetch and parse CSV data for a given school, test space, and month
+  // const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' | 'no-plants', month: string): Promise<CsvDataRow[]> => {
+  //   const fileName = `${testSpace === 'plants' ? 'testspace1' : 'testspace2'}${month}.csv`;
+  //   const filePath = `/data/${schoolName}/${fileName}`;
+  //   try {
+  //     const response = await fetch(filePath);
+  //     if (!response.ok) {
+  //       // console.error(`Failed to fetch ${filePath}: ${response.statusText}.`); // Log for debugging, but don't break flow
+  //       return [];
+  //     }
+  //     const text = await response.text();
+  //     // -----------------------------------------------------
+  //     // CORRECTION START
+  //     // Add 'resolve' as the first argument to the Promise constructor
+  //     return new Promise((resolve, reject) => {
+  //       // CORRECTION END
+  //       // -----------------------------------------------------
+  //       Papa.parse(text, {
+  //         header: true,
+  //         dynamicTyping: true,
+  //         skipEmptyLines: true,
+
+  //         complete: (results) => {
+  //           const parsedData: CsvDataRow[] = (results.data as RawCsvParseRow[]).filter((row) => {
+  //             const isValidTimestamp = !isNaN(new Date(row.timestamp as string || '').getTime());
+  //             const isValidScore = typeof row.score === 'number' && !isNaN(row.score as number);
+  //             return isValidTimestamp && isValidScore;
+  //           }).map((row) => ({
+  //             timestamp: row.timestamp as string || '',
+  //             score: (row.score as number) || 0,
+  //             temp: (row.temp as number) || 0,
+  //             humid: (row.humid as number) || 0,
+  //             co2: (row.co2 as number) || 0,
+  //             voc: (row.voc as number) || 0,
+  //             pm25: (row.pm25 as number) || 0,
+  //             pm10: (row.pm10 as number) || 0,
+  //           }));
+  //           // -----------------------------------------------------
+  //           // CORRECTION START
+  //           // Resolve the Promise with the parsed data
+  //           resolve(parsedData);
+  //           // CORRECTION END
+  //           // -----------------------------------------------------
+  //         },
+
+  //         error: (_error: Papa.ParseError) => { // Renamed 'error' to 'err'
+  //           console.error(`Error parsing ${filePath}:`, _error);
+  //           reject(_error);
+  //         }
+  //       });
+  //     });
+  //   } catch (error) {
+  //     console.error(`Error fetching or parsing ${filePath}:`, error);
+  //     return [];
+  //   }
+  // }, []);
+
+
+
 // Function to fetch and parse CSV data for a given school, test space, and month
 const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' | 'no-plants', month: string): Promise<CsvDataRow[]> => {
   const fileName = `${testSpace === 'plants' ? 'testspace1' : 'testspace2'}${month}.csv`;
@@ -323,12 +382,16 @@ const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' 
     return new Promise((resolve, reject) => {
       // CORRECTION END
       // -----------------------------------------------------
-      Papa.parse(text, {
+      // -----------------------------------------------------
+      // NEW CORRECTION START: Cast Papa to 'any' for the parse method call
+      (Papa as any).parse(text, {
+      // NEW CORRECTION END
+      // -----------------------------------------------------
         header: true,
         dynamicTyping: true,
         skipEmptyLines: true,
 
-        complete: (results) => {
+        complete: (results: { data: RawCsvParseRow[]; }) => {
           const parsedData: CsvDataRow[] = (results.data as RawCsvParseRow[]).filter((row) => {
             const isValidTimestamp = !isNaN(new Date(row.timestamp as string || '').getTime());
             const isValidScore = typeof row.score === 'number' && !isNaN(row.score as number);
@@ -352,9 +415,9 @@ const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' 
         },
 
         error: (_error: Papa.ParseError) => { // Renamed 'error' to 'err'
-  console.error(`Error parsing ${filePath}:`, _error);
-  reject(_error);
-}
+          console.error(`Error parsing ${filePath}:`, _error);
+          reject(_error);
+        }
       });
     });
   } catch (error) {
@@ -362,10 +425,6 @@ const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' 
     return [];
   }
 }, []);
-
-
-
-
 
   // New Effect hook to determine available months for the selected school
   useEffect(() => {
