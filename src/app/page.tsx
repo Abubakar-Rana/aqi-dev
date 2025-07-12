@@ -299,6 +299,13 @@ export default function Home() {
 //         return [];
 //       }
 //   }, []);
+
+
+
+
+
+
+
 // Function to fetch and parse CSV data for a given school, test space, and month
 const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' | 'no-plants', month: string): Promise<CsvDataRow[]> => {
   const fileName = `${testSpace === 'plants' ? 'testspace1' : 'testspace2'}${month}.csv`;
@@ -344,9 +351,9 @@ const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' 
           // -----------------------------------------------------
         },
 
-        error: (err: Papa.ParseError) => { // Renamed 'error' to 'err'
-  console.error(`Error parsing ${filePath}:`, err);
-  reject(err);
+        error: (_error: Papa.ParseError) => { // Renamed 'error' to 'err'
+  console.error(`Error parsing ${filePath}:`, _error);
+  reject(_error);
 }
       });
     });
@@ -355,6 +362,11 @@ const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' 
     return [];
   }
 }, []);
+
+
+
+
+
   // New Effect hook to determine available months for the selected school
   useEffect(() => {
     const checkAvailableMonths = async () => {
@@ -369,7 +381,7 @@ const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' 
             foundMonths.push(month);
           }
         } catch (error) {
-          // console.log(`File not found for ${selectedSchool} - ${month.key}:`, _error);
+           console.log(`File not found for ${selectedSchool} - ${month.key}:`, error);
         }
       }
       setAvailableMonths(foundMonths);
