@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
+import Image from 'next/image'; // Import the Image component
 import * as LucideIcons from 'lucide-react';
 import Papa from 'papaparse'; // Import papaparse for CSV parsing
 import {
@@ -253,118 +254,6 @@ export default function Home() {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [availableMonths, setAvailableMonths] = useState<typeof allPossibleMonths>([]); // New state for available months
 
-  // Function to fetch and parse CSV data for a given school, test space, and month
-//   const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' | 'no-plants', month: string): Promise<CsvDataRow[]> => {
-//     const fileName = `${testSpace === 'plants' ? 'testspace1' : 'testspace2'}${month}.csv`;
-//     const filePath = `/data/${schoolName}/${fileName}`;
-//     try {
-//       const response = await fetch(filePath);
-//       if (!response.ok) {
-//         // console.error(`Failed to fetch ${filePath}: ${response.statusText}.`); // Log for debugging, but don't break flow
-//         return [];
-//       }
-//       const text = await response.text();
-//       return new Promise(( reject) => {
-//         Papa.parse(text, {
-//           header: true,
-//           dynamicTyping: true,
-//           skipEmptyLines: true,
-
-//    complete: (results) => {
-//     const parsedData: CsvDataRow[] = (results.data as RawCsvParseRow[]).filter((row) => {
-//     const isValidTimestamp = !isNaN(new Date(row.timestamp as string || '').getTime()); // Explicitly cast
-//     const isValidScore = typeof row.score === 'number' && !isNaN(row.score as number); // Explicitly cast
-//     return isValidTimestamp && isValidScore;
-//   }).map((row) => ({
-//     timestamp: row.timestamp as string || '', // Explicitly cast
-//     score: (row.score as number) || 0, // Explicitly cast
-//     temp: (row.temp as number) || 0, // Explicitly cast
-//     humid: (row.humid as number) || 0, // Explicitly cast
-//     co2: (row.co2 as number) || 0, // Explicitly cast
-//     voc: (row.voc as number) || 0, // Explicitly cast
-//     pm25: (row.pm25 as number) || 0, // Explicitly cast
-//     pm10: (row.pm10 as number) || 0, // Explicitly cast
-//   }));
-// },
-
-//           error: (error: Papa.ParseError) => { // Changed 'any' to 'Papa.ParseError'
-//   console.error(`Error parsing ${filePath}:`, error);
-//   reject(error);
-// }
-
-//         });
-//       });
-//       } catch (error) {
-//         console.error(`Error fetching or parsing ${filePath}:`, error);
-//         return [];
-//       }
-//   }, []);
-
-
-
-
-
-
-
-  // // Function to fetch and parse CSV data for a given school, test space, and month
-  // const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' | 'no-plants', month: string): Promise<CsvDataRow[]> => {
-  //   const fileName = `${testSpace === 'plants' ? 'testspace1' : 'testspace2'}${month}.csv`;
-  //   const filePath = `/data/${schoolName}/${fileName}`;
-  //   try {
-  //     const response = await fetch(filePath);
-  //     if (!response.ok) {
-  //       // console.error(`Failed to fetch ${filePath}: ${response.statusText}.`); // Log for debugging, but don't break flow
-  //       return [];
-  //     }
-  //     const text = await response.text();
-  //     // -----------------------------------------------------
-  //     // CORRECTION START
-  //     // Add 'resolve' as the first argument to the Promise constructor
-  //     return new Promise((resolve, reject) => {
-  //       // CORRECTION END
-  //       // -----------------------------------------------------
-  //       Papa.parse(text, {
-  //         header: true,
-  //         dynamicTyping: true,
-  //         skipEmptyLines: true,
-
-  //         complete: (results) => {
-  //           const parsedData: CsvDataRow[] = (results.data as RawCsvParseRow[]).filter((row) => {
-  //             const isValidTimestamp = !isNaN(new Date(row.timestamp as string || '').getTime());
-  //             const isValidScore = typeof row.score === 'number' && !isNaN(row.score as number);
-  //             return isValidTimestamp && isValidScore;
-  //           }).map((row) => ({
-  //             timestamp: row.timestamp as string || '',
-  //             score: (row.score as number) || 0,
-  //             temp: (row.temp as number) || 0,
-  //             humid: (row.humid as number) || 0,
-  //             co2: (row.co2 as number) || 0,
-  //             voc: (row.voc as number) || 0,
-  //             pm25: (row.pm25 as number) || 0,
-  //             pm10: (row.pm10 as number) || 0,
-  //           }));
-  //           // -----------------------------------------------------
-  //           // CORRECTION START
-  //           // Resolve the Promise with the parsed data
-  //           resolve(parsedData);
-  //           // CORRECTION END
-  //           // -----------------------------------------------------
-  //         },
-
-  //         error: (_error: Papa.ParseError) => { // Renamed 'error' to 'err'
-  //           console.error(`Error parsing ${filePath}:`, _error);
-  //           reject(_error);
-  //         }
-  //       });
-  //     });
-  //   } catch (error) {
-  //     console.error(`Error fetching or parsing ${filePath}:`, error);
-  //     return [];
-  //   }
-  // }, []);
-
-
-
 // Function to fetch and parse CSV data for a given school, test space, and month
 const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' | 'no-plants', month: string): Promise<CsvDataRow[]> => {
   const fileName = `${testSpace === 'plants' ? 'testspace1' : 'testspace2'}${month}.csv`;
@@ -376,18 +265,10 @@ const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' 
       return [];
     }
     const text = await response.text();
-    // -----------------------------------------------------
-    // CORRECTION START
-    // Add 'resolve' as the first argument to the Promise constructor
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return new Promise((resolve, reject) => {
-      // CORRECTION END
-      // -----------------------------------------------------
-      // -----------------------------------------------------
-      // NEW CORRECTION START: Cast Papa to 'any' for the parse method call
+      // Corrected placement of eslint-disable for the 'Papa as any' cast
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (Papa as any).parse(text, {
-      // NEW CORRECTION END
-      // -----------------------------------------------------
         header: true,
         dynamicTyping: true,
         skipEmptyLines: true,
@@ -407,15 +288,10 @@ const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' 
             pm25: (row.pm25 as number) || 0,
             pm10: (row.pm10 as number) || 0,
           }));
-          // -----------------------------------------------------
-          // CORRECTION START
-          // Resolve the Promise with the parsed data
           resolve(parsedData);
-          // CORRECTION END
-          // -----------------------------------------------------
         },
 
-        error: (_error: Papa.ParseError) => { // Renamed 'error' to 'err'
+        error: (_error: Papa.ParseError) => {
           console.error(`Error parsing ${filePath}:`, _error);
           reject(_error);
         }
@@ -637,16 +513,13 @@ comparisonData.push({
        {/* Header section of the dashboard */}
        <header className={`py-4 px-6 flex flex-col sm:flex-row items-center justify-between rounded-b-xl ${headerClasses}`}>
          <div className="flex items-center space-x-3 mb-4 sm:mb-0">
-            <img
-                src="./logo-aqi.png"
-                alt="Sensors capturing data"
-                className="rounded-lg shadow-md w-20 h-auto object-cover"
-                onError={(e) => {
-                  const target = e.currentTarget;
-                  target.onerror = null;
-                  target.src = 'https://placehold.co/600x400/CCCCCC/000000?text=Image+Not+Available';
-                }}
-              />
+            <Image
+                src="/logo-aqi.png" // Use Image component
+                alt="BNU AQI Logo"
+                width={80} // Specify width
+                height={80} // Specify height
+                className="rounded-lg shadow-md object-cover"
+            />
           {/* <h1 className="text-3xl font-extrabold">BNU AQI Dashboard</h1> */}
         </div>
           <h1 className="text-4xl font-extrabold ml-auto mr-auto text-center text-gray-900 bg-white/20 backdrop-blur-sm px-8 py-4 rounded-2xl shadow-2xl border border-white/30">
@@ -884,15 +757,12 @@ comparisonData.push({
            </div>
            {/* Right div (60%) - Image of Sensors */}
           <div className="w-full md:w-3/5 p-6 rounded-xl flex items-center justify-center">
-             <img
+             <Image
                src="https://cdn.prod.website-files.com/606ca67e54e3f68fa1be1f6b/608199cf31eaf43fa38b5d83_element_product_only.png"
                alt="Sensors capturing data"
-               className="rounded-lg shadow-md w-full h-auto object-cover max-h-137"
-               onError={(e) => {
-                 const target = e.currentTarget;
-                 target.onerror = null;
-                 target.src = 'https://placehold.co/600x400/CCCCCC/000000?text=Image+Not+Available';
-               }}
+               width={600} // Approximate width, adjust as needed
+               height={400} // Approximate height, adjust as needed
+               className="rounded-lg shadow-md object-cover max-h-137"
              />
            </div>
          </div>
@@ -980,11 +850,12 @@ comparisonData.push({
               unseen threat to air quality.
             </p>
             <div className="w-full flex items-center justify-center mt-6">
-              <img
-                src="./pm25.png" // Your PM2.5 comparison image
+              <Image
+                src="/pm25.png" // Use Image component
                 alt="PM2.5 size comparison"
-                className="rounded-lg shadow-md w-full h-auto object-contain max-h-76"
-              
+                width={600} // Approximate width, adjust as needed
+                height={400} // Approximate height, adjust as needed
+                className="rounded-lg shadow-md object-contain max-h-76"
               />
             </div>
           </div>
@@ -1002,11 +873,12 @@ comparisonData.push({
           </div>
           {/* Profile Card 1 */}
           <div className="flex flex-col items-center text-center p-4 rounded-lg shadow-md">
-            <img
+            <Image
               src="https://static.tossdown.com/bnu/6ac8ea42-c8d3-4df4-9ac0-ef51236d7908.webp"
-              alt="Program Lead 1"
-              className="rounded-full w-36 h-36 object-cover mb-4 border-4 border-blue-300 dark:border-blue-700"
-
+              alt="Dr. Moeed Yousuf"
+              width={144} // w-36 is 144px
+              height={144} // h-36 is 144px
+              className="rounded-full object-cover mb-4 border-4 border-blue-300 dark:border-blue-700"
             />
             <h3 className="text-xl font-semibold mb-2 text-gray-800 dark:text-gray-500">Dr. Moeed Yousuf</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -1020,11 +892,12 @@ comparisonData.push({
 
           {/* Profile Card 2 */}
           <div className="flex flex-col items-center text-center p-4 rounded-lg shadow-md">
-            <img
+            <Image
               src="https://static.tossdown.com/bnu/f1250d06-600e-424c-9ce3-5babe8f53949.webp"
-              alt="Program Lead 2"
-              className="rounded-full w-36 h-36 object-cover mb-4 border-4 border-blue-300 dark:border-blue-700"
-
+              alt="Dr. Usman Nazir"
+              width={144} // w-36 is 144px
+              height={144} // h-36 is 144px
+              className="rounded-full object-cover mb-4 border-4 border-blue-300 dark:border-blue-700"
             />
             <h3 className="text-xl font-semibold mb-2 text-gray-800 dark:text-gray-500">Dr. Usman Nazir</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -1034,11 +907,12 @@ comparisonData.push({
 
           {/* Profile Card 3 */}
           <div className="flex flex-col items-center text-center p-4 rounded-lg shadow-md">
-            <img
-              src="./abubakr.webp"
-              alt="Program Lead 3"
-              className="rounded-full w-36 h-36 object-cover mb-4 border-4 border-blue-300 dark:border-blue-700"
-       
+            <Image
+              src="/abubakr.webp" // Use Image component
+              alt="Hafiz Muhammad Abubakar"
+              width={144} // w-36 is 144px
+              height={144} // h-36 is 144px
+              className="rounded-full object-cover mb-4 border-4 border-blue-300 dark:border-blue-700"
             />
             <h3 className="text-xl font-semibold mb-2 text-gray-800 dark:text-gray-500">Hafiz Muhammad Abubakar</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -1061,15 +935,12 @@ comparisonData.push({
           {/* Section 1: Logo and Initiative Brief */}
           <div>
             <div className="flex items-center mb-4">
-              <img
-                src="./logo-aqi.png"
+              <Image
+                src="/logo-aqi.png" // Use Image component
                 alt="BNU AQI Logo"
-                className="rounded-lg shadow-md w-20 h-auto object-cover"
-                onError={(e) => {
-                  const target = e.currentTarget;
-                  target.onerror = null;
-                  target.src = 'https://placehold.co/600x400/CCCCCC/000000?text=Image+Not+Available';
-                }}
+                width={80} // Specify width
+                height={80} // Specify height
+                className="rounded-lg shadow-md object-cover"
               />
             </div>
             <h3 className="text-2xl font-extrabold">BNU AQI Initiative</h3>
