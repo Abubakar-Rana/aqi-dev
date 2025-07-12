@@ -25,6 +25,13 @@ interface CsvDataRow {
   pm10: number;
 }
 
+// Add this interface somewhere near your other interfaces (e.g., CsvDataRow)
+interface SchoolComparisonData {
+  school: string;
+  plants: number;
+  noPlants: number;
+}
+
 // Add this new interface
 interface RawCsvParseRow {
   timestamp?: string;
@@ -97,9 +104,18 @@ const aggregateDataWeekly = (data: CsvDataRow[]): WeeklyDataRow[] => {
       });
     }
     const entry = weeklyMap.get(weekLabel)!;
+// In aggregateDataWeekly function
 Object.keys(entry.sum).forEach((keyStr) => {
-  const key = keyStr as keyof CsvDataRow; // Assert key to be a key of CsvDataRow
-  entry.sum[key] += typeof row[key] === 'number' ? row[key] : Number(row[key]) || 0; // Ensure addition is always with a number
+    // Assert keyStr to be a key of the 'sum' object itself,
+    // which matches the CsvDataRow keys for pollutant values.
+    const sumKey = keyStr as keyof typeof entry.sum; // Correctly types sumKey as "score" | "pm25" | ...
+
+    // Now, row[sumKey] should work because sumKey is a valid key for CsvDataRow
+    // as the structure of entry.sum matches the pollutant keys in CsvDataRow.
+    const pollutantValue = row[sumKey as keyof CsvDataRow]; // Explicitly cast sumKey for row access
+
+    // Ensure addition is always with a number, handling potential non-numeric values gracefully
+    entry.sum[sumKey] += typeof pollutantValue === 'number' && !isNaN(pollutantValue) ? pollutantValue : 0;
 });
 
     entry.count++;
@@ -233,7 +249,7 @@ export default function Home() {
   const [selectedPollutant, setSelectedPollutant] = useState('avgScore'); // Default to AQI (score)
   const [selectedMonth, setSelectedMonth] = useState('June'); // Default to June as per your request
   const [data, setData] = useState<Record<string, Record<string, ProcessedSchoolData>>>(initialDataStructure);
-  const [allSchoolsTestSpaceComparisonData, setAllSchoolsTestSpaceComparisonData] = useState<any[]>([]); // Renamed for clarity
+  const [allSchoolsTestSpaceComparisonData, setAllSchoolsTestSpaceComparisonData] = useState<SchoolComparisonData[]>([]);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [availableMonths, setAvailableMonths] = useState<typeof allPossibleMonths>([]); // New state for available months
 
@@ -328,10 +344,10 @@ const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' 
           // -----------------------------------------------------
         },
 
-        error: (error: Papa.ParseError) => {
-          console.error(`Error parsing ${filePath}:`, error);
-          reject(error);
-        }
+        error: (err: Papa.ParseError) => { // Renamed 'error' to 'err'
+  console.error(`Error parsing ${filePath}:`, err);
+  reject(err);
+}
       });
     });
   } catch (error) {
