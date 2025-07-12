@@ -379,6 +379,7 @@ const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' 
     // -----------------------------------------------------
     // CORRECTION START
     // Add 'resolve' as the first argument to the Promise constructor
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return new Promise((resolve, reject) => {
       // CORRECTION END
       // -----------------------------------------------------
