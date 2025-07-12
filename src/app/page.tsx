@@ -35,7 +35,7 @@ interface RawCsvParseRow {
   voc?: number;
   pm25?: number;
   pm10?: number;
-  [key: string]: any; // Allows for unexpected columns
+  [key: string]: unknown; // Allows for unexpected columns
 }
 
 // Define the structure for weekly aggregated data
@@ -238,51 +238,107 @@ export default function Home() {
   const [availableMonths, setAvailableMonths] = useState<typeof allPossibleMonths>([]); // New state for available months
 
   // Function to fetch and parse CSV data for a given school, test space, and month
-  const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' | 'no-plants', month: string): Promise<CsvDataRow[]> => {
-    const fileName = `${testSpace === 'plants' ? 'testspace1' : 'testspace2'}${month}.csv`;
-    const filePath = `/data/${schoolName}/${fileName}`;
-    try {
-      const response = await fetch(filePath);
-      if (!response.ok) {
-        // console.error(`Failed to fetch ${filePath}: ${response.statusText}.`); // Log for debugging, but don't break flow
-        return [];
-      }
-      const text = await response.text();
-      return new Promise((resolve, reject) => {
-        Papa.parse(text, {
-          header: true,
-          dynamicTyping: true,
-          skipEmptyLines: true,
-          complete: (results) => {
-  const parsedData: CsvDataRow[] = (results.data as RawCsvParseRow[]).filter((row) => {
-    const isValidTimestamp = !isNaN(new Date(row.timestamp || '').getTime());
-    const isValidScore = typeof row.score === 'number' && !isNaN(row.score);
-    return isValidTimestamp && isValidScore;
-  }).map((row) => ({
-    timestamp: row.timestamp || '',
-    score: row.score || 0,
-    temp: row.temp || 0,
-    humid: row.humid || 0,
-    co2: row.co2 || 0,
-    voc: row.voc || 0,
-    pm25: row.pm25 || 0,
-    pm10: row.pm10 || 0,
-  }));
-  resolve(parsedData);
-},
+//   const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' | 'no-plants', month: string): Promise<CsvDataRow[]> => {
+//     const fileName = `${testSpace === 'plants' ? 'testspace1' : 'testspace2'}${month}.csv`;
+//     const filePath = `/data/${schoolName}/${fileName}`;
+//     try {
+//       const response = await fetch(filePath);
+//       if (!response.ok) {
+//         // console.error(`Failed to fetch ${filePath}: ${response.statusText}.`); // Log for debugging, but don't break flow
+//         return [];
+//       }
+//       const text = await response.text();
+//       return new Promise(( reject) => {
+//         Papa.parse(text, {
+//           header: true,
+//           dynamicTyping: true,
+//           skipEmptyLines: true,
 
-          error: (error: any) => {
-            console.error(`Error parsing ${filePath}:`, error);
-            reject(error);
-          }
-        });
+//    complete: (results) => {
+//     const parsedData: CsvDataRow[] = (results.data as RawCsvParseRow[]).filter((row) => {
+//     const isValidTimestamp = !isNaN(new Date(row.timestamp as string || '').getTime()); // Explicitly cast
+//     const isValidScore = typeof row.score === 'number' && !isNaN(row.score as number); // Explicitly cast
+//     return isValidTimestamp && isValidScore;
+//   }).map((row) => ({
+//     timestamp: row.timestamp as string || '', // Explicitly cast
+//     score: (row.score as number) || 0, // Explicitly cast
+//     temp: (row.temp as number) || 0, // Explicitly cast
+//     humid: (row.humid as number) || 0, // Explicitly cast
+//     co2: (row.co2 as number) || 0, // Explicitly cast
+//     voc: (row.voc as number) || 0, // Explicitly cast
+//     pm25: (row.pm25 as number) || 0, // Explicitly cast
+//     pm10: (row.pm10 as number) || 0, // Explicitly cast
+//   }));
+// },
+
+//           error: (error: Papa.ParseError) => { // Changed 'any' to 'Papa.ParseError'
+//   console.error(`Error parsing ${filePath}:`, error);
+//   reject(error);
+// }
+
+//         });
+//       });
+//       } catch (error) {
+//         console.error(`Error fetching or parsing ${filePath}:`, error);
+//         return [];
+//       }
+//   }, []);
+// Function to fetch and parse CSV data for a given school, test space, and month
+const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' | 'no-plants', month: string): Promise<CsvDataRow[]> => {
+  const fileName = `${testSpace === 'plants' ? 'testspace1' : 'testspace2'}${month}.csv`;
+  const filePath = `/data/${schoolName}/${fileName}`;
+  try {
+    const response = await fetch(filePath);
+    if (!response.ok) {
+      // console.error(`Failed to fetch ${filePath}: ${response.statusText}.`); // Log for debugging, but don't break flow
+      return [];
+    }
+    const text = await response.text();
+    // -----------------------------------------------------
+    // CORRECTION START
+    // Add 'resolve' as the first argument to the Promise constructor
+    return new Promise((resolve, reject) => {
+      // CORRECTION END
+      // -----------------------------------------------------
+      Papa.parse(text, {
+        header: true,
+        dynamicTyping: true,
+        skipEmptyLines: true,
+
+        complete: (results) => {
+          const parsedData: CsvDataRow[] = (results.data as RawCsvParseRow[]).filter((row) => {
+            const isValidTimestamp = !isNaN(new Date(row.timestamp as string || '').getTime());
+            const isValidScore = typeof row.score === 'number' && !isNaN(row.score as number);
+            return isValidTimestamp && isValidScore;
+          }).map((row) => ({
+            timestamp: row.timestamp as string || '',
+            score: (row.score as number) || 0,
+            temp: (row.temp as number) || 0,
+            humid: (row.humid as number) || 0,
+            co2: (row.co2 as number) || 0,
+            voc: (row.voc as number) || 0,
+            pm25: (row.pm25 as number) || 0,
+            pm10: (row.pm10 as number) || 0,
+          }));
+          // -----------------------------------------------------
+          // CORRECTION START
+          // Resolve the Promise with the parsed data
+          resolve(parsedData);
+          // CORRECTION END
+          // -----------------------------------------------------
+        },
+
+        error: (error: Papa.ParseError) => {
+          console.error(`Error parsing ${filePath}:`, error);
+          reject(error);
+        }
       });
-      } catch (_error) {
-        console.error(`Error fetching or parsing ${filePath}:`, _error);
-        return [];
-      }
-  }, []);
-
+    });
+  } catch (error) {
+    console.error(`Error fetching or parsing ${filePath}:`, error);
+    return [];
+  }
+}, []);
   // New Effect hook to determine available months for the selected school
   useEffect(() => {
     const checkAvailableMonths = async () => {
@@ -296,7 +352,7 @@ export default function Home() {
           if (response.ok) {
             foundMonths.push(month);
           }
-        } catch (_error) {
+        } catch (error) {
           // console.log(`File not found for ${selectedSchool} - ${month.key}:`, _error);
         }
       }
@@ -351,7 +407,7 @@ export default function Home() {
 
       for (const school of schools) {
         const plantsDataRaw = await fetchCsvData(school, 'plants', selectedMonth);
-const avgPlants = plantsDataRaw.reduce((sum, row) => sum + (Number(row[pollutantKeyForRawData]) || 0), 0) / (plantsDataRaw.length || 1);
+const avgPlants = plantsDataRaw.reduce((sum, row) => sum + (Number(row[pollutantKeyForRawData]) || 0), 0) / (plantsDataRaw.length || 1); // Explicitly convert to Number
 
 const noPlantsDataRaw = await fetchCsvData(school, 'no-plants', selectedMonth);
 const avgNoPlants = noPlantsDataRaw.reduce((sum, row) => sum + (Number(row[pollutantKeyForRawData]) || 0), 0) / (noPlantsDataRaw.length || 1);
