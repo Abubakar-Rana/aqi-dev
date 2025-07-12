@@ -928,6 +928,7 @@ import Papa from 'papaparse'; // Import papaparse for CSV parsing
 import {
   Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Pie, Cell, Bar, LabelList
 } from 'recharts';
+import Image from 'next/image'; // Import Next.js Image component
 
 // Dynamic imports for recharts components (for Next.js app directory SSR compatibility)
 const ResponsiveContainer = dynamic(() => import('recharts').then(m => m.ResponsiveContainer), { ssr: false });
@@ -977,6 +978,63 @@ const getWeekNumber = (d: Date): number => {
 };
 
 // Helper function to aggregate daily CsvDataRow into WeeklyDataRow
+// const aggregateDataWeekly = (data: CsvDataRow[]): WeeklyDataRow[] => {
+//   const weeklyMap = new Map<string, {
+//     sum: { [key: string]: number },
+//     count: number,
+//     firstDate: Date
+//   }>();
+
+//   data.forEach(row => {
+//     const date = new Date(row.timestamp);
+//     if (isNaN(date.getTime())) {
+//       console.warn('Invalid timestamp encountered:', row.timestamp);
+//       return;
+//     }
+
+//     const year = date.getFullYear();
+//     const month = date.toLocaleString('default', { month: 'short' });
+//     const week = getWeekNumber(date);
+//     const weekLabel = `${month} Week ${week}`;
+
+//     if (!weeklyMap.has(weekLabel)) {
+//       weeklyMap.set(weekLabel, {
+//         sum: {
+//           score: 0, pm25: 0, pm10: 0, co2: 0, voc: 0, temp: 0, humid: 0,
+//         },
+//         count: 0,
+//         firstDate: date
+//       });
+//     }
+//     const entry = weeklyMap.get(weekLabel)!;
+
+//     Object.keys(entry.sum).forEach(key => {
+//       entry.sum[key] += (row as any)[key] || 0;
+//     });
+//     entry.count++;
+//   });
+
+//   const aggregated: WeeklyDataRow[] = [];
+//   const sortedEntries = Array.from(weeklyMap.entries()).sort(([, a], [, b]) =>
+//     a.firstDate.getTime() - b.firstDate.getTime()
+//   );
+
+//   sortedEntries.forEach(([weekLabel, entry]) => {
+//     aggregated.push({
+//       weekLabel,
+//       avgScore: entry.sum.score / entry.count,
+//       avgPm25: entry.sum.pm25 / entry.count,
+//       avgPm10: entry.sum.pm10 / entry.count,
+//       avgCo2: entry.sum.co2 / entry.count,
+//       avgVoc: entry.sum.voc / entry.count,
+//       avgTemp: entry.sum.temp / entry.count,
+//       avgHumid: entry.sum.humid / entry.count,
+//     });
+//   });
+
+//   return aggregated;
+// };
+// Helper function to aggregate daily CsvDataRow into WeeklyDataRow
 const aggregateDataWeekly = (data: CsvDataRow[]): WeeklyDataRow[] => {
   const weeklyMap = new Map<string, {
     sum: { [key: string]: number },
@@ -991,7 +1049,7 @@ const aggregateDataWeekly = (data: CsvDataRow[]): WeeklyDataRow[] => {
       return;
     }
 
-    const year = date.getFullYear();
+    // const year = date.getFullYear(); // Removed unused variable 'year'
     const month = date.toLocaleString('default', { month: 'short' });
     const week = getWeekNumber(date);
     const weekLabel = `${month} Week ${week}`;
@@ -1008,6 +1066,7 @@ const aggregateDataWeekly = (data: CsvDataRow[]): WeeklyDataRow[] => {
     const entry = weeklyMap.get(weekLabel)!;
 
     Object.keys(entry.sum).forEach(key => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       entry.sum[key] += (row as any)[key] || 0;
     });
     entry.count++;
@@ -1033,7 +1092,6 @@ const aggregateDataWeekly = (data: CsvDataRow[]): WeeklyDataRow[] => {
 
   return aggregated;
 };
-
 
 // Initial data structure for all schools and test spaces
 // This will be populated by fetching and parsing CSVs in useEffect
@@ -1145,14 +1203,57 @@ export default function Home() {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [availableMonths, setAvailableMonths] = useState<typeof allPossibleMonths>([]); // New state for available months
 
-  // Function to fetch and parse CSV data for a given school, test space, and month
+  // // Function to fetch and parse CSV data for a given school, test space, and month
+  // const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' | 'no-plants', month: string): Promise<CsvDataRow[]> => {
+  //   const fileName = `${testSpace === 'plants' ? 'testspace1' : 'testspace2'}${month}.csv`;
+  //   const filePath = `/data/${schoolName}/${fileName}`;
+  //   try {
+  //     const response = await fetch(filePath);
+  //     if (!response.ok) {
+  //       // console.error(`Failed to fetch ${filePath}: ${response.statusText}.`); // Log for debugging, but don't break flow
+  //       return [];
+  //     }
+  //     const text = await response.text();
+  //     return new Promise((resolve, reject) => {
+  //       Papa.parse(text, {
+  //         header: true,
+  //         dynamicTyping: true,
+  //         skipEmptyLines: true,
+  //         complete: (results) => {
+  //           const parsedData: CsvDataRow[] = results.data.filter((row: any) => {
+  //             const isValidTimestamp = !isNaN(new Date(row.timestamp).getTime());
+  //             const isValidScore = typeof row.score === 'number' && !isNaN(row.score);
+  //             return isValidTimestamp && isValidScore;
+  //           }).map((row: any) => ({
+  //             timestamp: row.timestamp,
+  //             score: row.score || 0,
+  //             temp: row.temp || 0,
+  //             humid: row.humid || 0,
+  //             co2: row.co2 || 0,
+  //             voc: row.voc || 0,
+  //             pm25: row.pm25 || 0,
+  //             pm10: row.pm10 || 0,
+  //           }));
+  //           resolve(parsedData);
+  //         },
+  //         error: (error: any) => {
+  //           console.error(`Error parsing ${filePath}:`, error);
+  //           reject(error);
+  //         }
+  //       });
+  //     });
+  //   } catch (error) {
+  //     console.error(`Error fetching or parsing ${filePath}:`, error);
+  //     return [];
+  //   }
+  // }, []);
+// Function to fetch and parse CSV data for a given school, test space, and month
   const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' | 'no-plants', month: string): Promise<CsvDataRow[]> => {
     const fileName = `${testSpace === 'plants' ? 'testspace1' : 'testspace2'}${month}.csv`;
     const filePath = `/data/${schoolName}/${fileName}`;
     try {
       const response = await fetch(filePath);
       if (!response.ok) {
-        // console.error(`Failed to fetch ${filePath}: ${response.statusText}.`); // Log for debugging, but don't break flow
         return [];
       }
       const text = await response.text();
@@ -1162,10 +1263,12 @@ export default function Home() {
           dynamicTyping: true,
           skipEmptyLines: true,
           complete: (results) => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const parsedData: CsvDataRow[] = results.data.filter((row: any) => {
               const isValidTimestamp = !isNaN(new Date(row.timestamp).getTime());
               const isValidScore = typeof row.score === 'number' && !isNaN(row.score);
               return isValidTimestamp && isValidScore;
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
             }).map((row: any) => ({
               timestamp: row.timestamp,
               score: row.score || 0,
@@ -1178,6 +1281,7 @@ export default function Home() {
             }));
             resolve(parsedData);
           },
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           error: (error: any) => {
             console.error(`Error parsing ${filePath}:`, error);
             reject(error);
@@ -1190,34 +1294,67 @@ export default function Home() {
     }
   }, []);
 
-  // New Effect hook to determine available months for the selected school
+
+
+
+  // // New Effect hook to determine available months for the selected school
+  // useEffect(() => {
+  //   const checkAvailableMonths = async () => {
+  //     const foundMonths: typeof allPossibleMonths = [];
+  //     for (const month of allPossibleMonths) {
+  //       // Check for testspace1 file existence for the selected school and month
+  //       const fileName = `testspace1${month.key}.csv`;
+  //       const filePath = `/data/${selectedSchool}/${fileName}`;
+  //       try {
+  //         const response = await fetch(filePath, { method: 'HEAD' }); // Use HEAD request for efficiency
+  //         if (response.ok) {
+  //           foundMonths.push(month);
+  //         }
+  //       } catch (error) {
+  //         // console.log(`File not found for ${selectedSchool} - ${month.key}:`, error);
+  //       }
+  //     }
+  //     setAvailableMonths(foundMonths);
+  //     // If the currently selected month is no longer available, default to the first available month
+  //     if (foundMonths.length > 0 && !foundMonths.some(m => m.key === selectedMonth)) {
+  //       setSelectedMonth(foundMonths[0].key);
+  //     } else if (foundMonths.length === 0) {
+  //       setSelectedMonth(''); // No months available
+  //     }
+  //   };
+
+  //   checkAvailableMonths();
+  // }, [selectedSchool, allPossibleMonths, selectedMonth]); // Re-run when selectedSchool changes
+// New Effect hook to determine available months for the selected school
   useEffect(() => {
     const checkAvailableMonths = async () => {
       const foundMonths: typeof allPossibleMonths = [];
       for (const month of allPossibleMonths) {
-        // Check for testspace1 file existence for the selected school and month
         const fileName = `testspace1${month.key}.csv`;
         const filePath = `/data/${selectedSchool}/${fileName}`;
         try {
-          const response = await fetch(filePath, { method: 'HEAD' }); // Use HEAD request for efficiency
+          const response = await fetch(filePath, { method: 'HEAD' });
           if (response.ok) {
             foundMonths.push(month);
           }
-        } catch (error) {
+        } catch { // No error variable needed
           // console.log(`File not found for ${selectedSchool} - ${month.key}:`, error);
         }
       }
       setAvailableMonths(foundMonths);
-      // If the currently selected month is no longer available, default to the first available month
       if (foundMonths.length > 0 && !foundMonths.some(m => m.key === selectedMonth)) {
         setSelectedMonth(foundMonths[0].key);
       } else if (foundMonths.length === 0) {
-        setSelectedMonth(''); // No months available
+        setSelectedMonth('');
       }
     };
 
     checkAvailableMonths();
-  }, [selectedSchool, allPossibleMonths, selectedMonth]); // Re-run when selectedSchool changes
+  }, [selectedSchool, selectedMonth]); // Removed allPossibleMonths from dependency array as it's a constant
+
+
+
+
 
   // Effect hook to load data for the currently selected school, test space, and month
   useEffect(() => {
@@ -1248,19 +1385,48 @@ export default function Home() {
     loadCurrentSchoolData();
   }, [selectedSchool, selectedTestSpace, selectedMonth, fetchCsvData]);
 
+  // // Effect hook to load comparison data for 'plants' vs 'no-plants' for the selected pollutant across all schools
+  // useEffect(() => {
+  //   const loadAllSchoolsComparisonData = async () => {
+  //     if (!selectedMonth) return; // Don't load if no month is selected
+
+  //     const pollutantKeyForRawData = getRawDataKey(selectedPollutant);
+  //     const comparisonData: any[] = [];
+
+  //     for (const school of schools) {
+  //       const plantsDataRaw = await fetchCsvData(school, 'plants', selectedMonth);
+  //       const avgPlants = plantsDataRaw.reduce((sum, row) => sum + (row as any)[pollutantKeyForRawData] || 0, 0) / (plantsDataRaw.length || 1);
+
+  //       const noPlantsDataRaw = await fetchCsvData(school, 'no-plants', selectedMonth);
+  //       const avgNoPlants = noPlantsDataRaw.reduce((sum, row) => sum + (row as any)[pollutantKeyForRawData] || 0, 0) / (noPlantsDataRaw.length || 1);
+
+  //       comparisonData.push({
+  //         school: school,
+  //         plants: parseFloat(avgPlants.toFixed(2)),
+  //         noPlants: parseFloat(avgNoPlants.toFixed(2))
+  //       });
+  //     }
+  //     setAllSchoolsTestSpaceComparisonData(comparisonData);
+  //   };
+  //   loadAllSchoolsComparisonData();
+  // }, [selectedPollutant, selectedMonth, fetchCsvData, schools]); // Added 'schools' to dependency array
+
+
   // Effect hook to load comparison data for 'plants' vs 'no-plants' for the selected pollutant across all schools
   useEffect(() => {
     const loadAllSchoolsComparisonData = async () => {
-      if (!selectedMonth) return; // Don't load if no month is selected
+      if (!selectedMonth) return;
 
       const pollutantKeyForRawData = getRawDataKey(selectedPollutant);
-      const comparisonData: any[] = [];
+      const comparisonData: { school: string; plants: number; noPlants: number }[] = []; // Explicitly typed
 
       for (const school of schools) {
         const plantsDataRaw = await fetchCsvData(school, 'plants', selectedMonth);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const avgPlants = plantsDataRaw.reduce((sum, row) => sum + (row as any)[pollutantKeyForRawData] || 0, 0) / (plantsDataRaw.length || 1);
 
         const noPlantsDataRaw = await fetchCsvData(school, 'no-plants', selectedMonth);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const avgNoPlants = noPlantsDataRaw.reduce((sum, row) => sum + (row as any)[pollutantKeyForRawData] || 0, 0) / (noPlantsDataRaw.length || 1);
 
         comparisonData.push({
@@ -1272,8 +1438,7 @@ export default function Home() {
       setAllSchoolsTestSpaceComparisonData(comparisonData);
     };
     loadAllSchoolsComparisonData();
-  }, [selectedPollutant, selectedMonth, fetchCsvData, schools]); // Added 'schools' to dependency array
-
+  }, [selectedPollutant, selectedMonth, fetchCsvData]); 
 
   // Memoized data for the currently selected school and test space
   const currentSchoolTemporalData = useMemo(() => {
@@ -1295,8 +1460,27 @@ export default function Home() {
     return pollutants.find(p => p.key === selectedPollutant)?.label || selectedPollutant;
   }, [selectedPollutant]);
 
-  // Calculate Average, Min, Max for the selected pollutant in the current temporal data
+  // // Calculate Average, Min, Max for the selected pollutant in the current temporal data
+  // const { avgValue, minValue, maxValue } = useMemo(() => {
+  //   const values = currentSchoolTemporalData.map(row => (row as any)[selectedPollutant])
+  //                                           .filter(value => typeof value === 'number' && !isNaN(value));
+
+  //   if (values.length === 0) {
+  //     return { avgValue: 0, minValue: 0, maxValue: 0 };
+  //   }
+
+  //   const sum = values.reduce((acc, val) => acc + val, 0);
+  //   const avg = sum / values.length;
+  //   const min = Math.min(...values);
+  //   const max = Math.max(...values);
+
+  //   return { avgValue: parseFloat(avg.toFixed(2)), minValue: parseFloat(min.toFixed(2)), maxValue: parseFloat(max.toFixed(2)) };
+  // }, [currentSchoolTemporalData, selectedPollutant]);
+
+
+// Calculate Average, Min, Max for the selected pollutant in the current temporal data
   const { avgValue, minValue, maxValue } = useMemo(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const values = currentSchoolTemporalData.map(row => (row as any)[selectedPollutant])
                                             .filter(value => typeof value === 'number' && !isNaN(value));
 
@@ -1312,7 +1496,56 @@ export default function Home() {
     return { avgValue: parseFloat(avg.toFixed(2)), minValue: parseFloat(min.toFixed(2)), maxValue: parseFloat(max.toFixed(2)) };
   }, [currentSchoolTemporalData, selectedPollutant]);
 
-  // Calculate Analyzed Average Peak Hours for the selected pollutant
+
+  // // Calculate Analyzed Average Peak Hours for the selected pollutant
+  // const analyzedPeakHours = useMemo(() => {
+  //   if (currentRawData.length === 0) return 'N/A';
+
+  //   const hourlySums: { [hour: string]: { sum: number; count: number } } = {};
+  //   const pollutantKeyForRawData = getRawDataKey(selectedPollutant);
+
+  //   currentRawData.forEach(row => {
+  //     const date = new Date(row.timestamp);
+  //     if (isNaN(date.getTime())) return;
+
+  //     const hour = date.getHours();
+  //     const pollutantValue = (row as any)[pollutantKeyForRawData];
+
+  //     if (typeof pollutantValue === 'number' && !isNaN(pollutantValue)) {
+  //       if (!hourlySums[hour]) {
+  //         hourlySums[hour] = { sum: 0, count: 0 };
+  //       }
+  //       hourlySums[hour].sum += pollutantValue;
+  //       hourlySums[hour].count++;
+  //     }
+  //   });
+
+  //   let highestHour = -1;
+  //   let highestAvg = -1;
+
+  //   for (const hour in hourlySums) {
+  //     if (hourlySums[hour].count > 0) {
+  //       const avg = hourlySums[hour].sum / hourlySums[hour].count;
+  //       if (avg > highestAvg) {
+  //         highestAvg = avg;
+  //         highestHour = parseInt(hour);
+  //       }
+  //     }
+  //   }
+
+  //   if (highestHour !== -1) {
+  //     const formatHour = (h: number) => {
+  //       if (h === 0) return '12 AM';
+  //       if (h === 12) return '12 PM';
+  //       return h > 12 ? `${h - 12} PM` : `${h} AM`;
+  //     };
+  //     const peakEndHour = (highestHour + 1) % 24;
+  //     return `${formatHour(highestHour)} - ${formatHour(peakEndHour)}`;
+  //   }
+
+  //   return 'N/A';
+  // }, [currentRawData, selectedPollutant]);
+// Calculate Analyzed Average Peak Hours for the selected pollutant
   const analyzedPeakHours = useMemo(() => {
     if (currentRawData.length === 0) return 'N/A';
 
@@ -1324,7 +1557,8 @@ export default function Home() {
       if (isNaN(date.getTime())) return;
 
       const hour = date.getHours();
-      const pollutantValue = (row as any)[pollutantKeyForRawData];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const pollutantValue: number = (row as any)[pollutantKeyForRawData];
 
       if (typeof pollutantValue === 'number' && !isNaN(pollutantValue)) {
         if (!hourlySums[hour]) {
@@ -1362,6 +1596,8 @@ export default function Home() {
   }, [currentRawData, selectedPollutant]);
 
 
+
+
   // Function to determine the line color for a given pollutant key
   const getLineColor = (pollutantKey: string) => {
     const index = pollutants.findIndex(p => p.key === pollutantKey);
@@ -1379,13 +1615,11 @@ export default function Home() {
     : 'bg-gradient-to-br from-blue-50 to-indigo-100 text-gray-800';
   const cardClasses = isDarkMode ? 'bg-gray-900 shadow-2xl' : 'bg-white shadow-lg';
   const headerClasses = isDarkMode ? 'bg-gray-900 shadow-lg' : 'bg-white shadow-sm';
-  const buttonPrimaryClasses = isDarkMode ? 'bg-blue-800 text-white hover:bg-blue-700' : 'bg-blue-600 text-white hover:bg-blue-700';
-  const buttonSecondaryClasses = isDarkMode ? 'bg-gray-800 text-gray-200 hover:bg-gray-700' : 'bg-gray-100 text-gray-700 hover:bg-blue-50 hover:text-blue-600';
   const buttonActiveClasses = isDarkMode ? 'bg-green-700 text-white shadow-md' : 'bg-green-500 text-white shadow-md';
   const buttonInactiveClasses = isDarkMode ? 'bg-gray-800 text-gray-300 hover:bg-gray-700' : 'bg-white text-gray-700 hover:bg-green-100';
   const buttonRedActiveClasses = isDarkMode ? 'bg-red-700 text-white shadow-md' : 'bg-red-500 text-white shadow-md';
   const buttonRedInactiveClasses = isDarkMode ? 'bg-gray-800 text-gray-300 hover:bg-gray-700' : 'bg-white text-gray-700 hover:bg-red-100';
-  const awarenessBoxClasses = isDarkMode ? 'bg-purple-900 text-purple-300' : 'bg-purple-100 text-purple-800';
+ 
 
   return (
     <div className={`min-h-screen font-lato transition-colors duration-300 ${themeClasses}`}>
@@ -1399,7 +1633,7 @@ export default function Home() {
        {/* Header section of the dashboard */}
        <header className={`py-4 px-6 flex flex-col sm:flex-row items-center justify-between rounded-b-xl ${headerClasses}`}>
          <div className="flex items-center space-x-3 mb-4 sm:mb-0">
-            <img
+            {/* <img
                 src="./logo-aqi.png"
                 alt="Sensors capturing data"
                 className="rounded-lg shadow-md w-20 h-auto object-cover"
@@ -1408,7 +1642,15 @@ export default function Home() {
                   target.onerror = null;
                   target.src = 'https://placehold.co/600x400/CCCCCC/000000?text=Image+Not+Available';
                 }}
-              />
+              /> */}
+              <Image
+  src="/logo-aqi.png" // Use absolute path from public directory
+  alt="BNU AQI Logo"
+  className="rounded-lg shadow-md w-20 h-auto object-cover"
+  width={80} // Example width
+  height={80} // Example height
+  priority // For LCP, if this is a critical image
+/>
           {/* <h1 className="text-3xl font-extrabold">BNU AQI Dashboard</h1> */}
         </div>
           <h1 className="text-4xl font-extrabold ml-auto mr-auto text-center text-gray-900 bg-white/20 backdrop-blur-sm px-8 py-4 rounded-2xl shadow-2xl border border-white/30">
@@ -1646,7 +1888,7 @@ export default function Home() {
            </div>
            {/* Right div (60%) - Image of Sensors */}
           <div className="w-full md:w-3/5 p-6 rounded-xl flex items-center justify-center">
-             <img
+             {/* <img
                src="https://cdn.prod.website-files.com/606ca67e54e3f68fa1be1f6b/608199cf31eaf43fa38b5d83_element_product_only.png"
                alt="Sensors capturing data"
                className="rounded-lg shadow-md w-full h-auto object-cover max-h-137"
@@ -1655,7 +1897,14 @@ export default function Home() {
                  target.onerror = null;
                  target.src = 'https://placehold.co/600x400/CCCCCC/000000?text=Image+Not+Available';
                }}
-             />
+             /> */}
+             <Image
+  src="/awair.png"
+  alt="Sensors capturing data"
+  className="rounded-lg shadow-md w-full h-auto object-cover max-h-137"
+  width={600} // Example width
+  height={400} // Example height
+/>
            </div>
          </div>
        </section>
@@ -1742,12 +1991,13 @@ export default function Home() {
               unseen threat to air quality.
             </p>
             <div className="w-full flex items-center justify-center mt-6">
-              <img
-                src="./pm25.png" // Your PM2.5 comparison image
-                alt="PM2.5 size comparison"
-                className="rounded-lg shadow-md w-full h-auto object-contain max-h-76"
-              
-              />
+              <Image
+  src="/pm25.png" // Use absolute path from public directory
+  alt="PM2.5 size comparison"
+  className="rounded-lg shadow-md w-full h-auto object-contain max-h-66"
+  width={800} // Example width
+  height={400} // Example height
+/>
             </div>
           </div>
         </div>
@@ -1764,12 +2014,13 @@ export default function Home() {
           </div>
           {/* Profile Card 1 */}
           <div className="flex flex-col items-center text-center p-4 rounded-lg shadow-md">
-            <img
-              src="https://static.tossdown.com/bnu/6ac8ea42-c8d3-4df4-9ac0-ef51236d7908.webp"
-              alt="Program Lead 1"
-              className="rounded-full w-36 h-36 object-cover mb-4 border-4 border-blue-300 dark:border-blue-700"
-
-            />
+           <Image
+  src="https://static.tossdown.com/bnu/6ac8ea42-c8d3-4df4-9ac0-ef51236d7908.webp"
+  alt="Program Lead 1"
+  className="rounded-full w-36 h-36 object-cover mb-4 border-4 border-blue-300 dark:border-blue-700"
+  width={144} // w-36 is 144px (36 * 4)
+  height={144} // h-36 is 144px (36 * 4)
+/>
             <h3 className="text-xl font-semibold mb-2 text-gray-800 dark:text-gray-500">Dr. Moeed Yousuf</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400">
          Dr. Moeed Yusuf, a prominent scholar in Political Science and International Relations,
@@ -1782,12 +2033,13 @@ export default function Home() {
 
           {/* Profile Card 2 */}
           <div className="flex flex-col items-center text-center p-4 rounded-lg shadow-md">
-            <img
-              src="https://static.tossdown.com/bnu/f1250d06-600e-424c-9ce3-5babe8f53949.webp"
-              alt="Program Lead 2"
-              className="rounded-full w-36 h-36 object-cover mb-4 border-4 border-blue-300 dark:border-blue-700"
-
-            />
+          <Image
+  src="https://static.tossdown.com/bnu/f1250d06-600e-424c-9ce3-5babe8f53949.webp"
+  alt="Program Lead 2"
+  className="rounded-full w-36 h-36 object-cover mb-4 border-4 border-blue-300 dark:border-blue-700"
+  width={144} // w-36 translates to 144px (36 * 4)
+  height={144} // h-36 translates to 144px (36 * 4)
+/>
             <h3 className="text-xl font-semibold mb-2 text-gray-800 dark:text-gray-500">Dr. Usman Nazir</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400">
               Dr. Usman Nazir is Research Scientist and Group Head at Beaconhouse National University’s Center for AI Research. With expertise in satellite imagery and remote sensing, he contributed at LUMS, Oxford & Leeds on poverty mapping, environmental health, and vehicle emissions. He published, earning Facebook CV4GC and Commonwealth Split-Site PhD Scholarship.
@@ -1796,12 +2048,13 @@ export default function Home() {
 
           {/* Profile Card 3 */}
           <div className="flex flex-col items-center text-center p-4 rounded-lg shadow-md">
-            <img
-              src="./abubakr.webp"
-              alt="Program Lead 3"
-              className="rounded-full w-36 h-36 object-cover mb-4 border-4 border-blue-300 dark:border-blue-700"
-       
-            />
+            <Image
+  src="/abubakr.webp" // Corrected path for public directory
+  alt="Program Lead 3"
+  className="rounded-full w-36 h-36 object-cover mb-4 border-4 border-blue-300 dark:border-blue-700"
+  width={144} // Set the width based on w-36
+  height={144} // Set the height based on h-36
+/>
             <h3 className="text-xl font-semibold mb-2 text-gray-800 dark:text-gray-500">Hafiz Muhammad Abubakar</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400">
                Associate Researcher and Lead Data Analyst with expertise in statistical modeling, geospatial analysis, and remote sensing.
