@@ -758,7 +758,7 @@ comparisonData.push({
            {/* Right div (60%) - Image of Sensors */}
           <div className="w-full md:w-3/5 p-6 rounded-xl flex items-center justify-center">
              <Image
-               src="https://cdn.prod.website-files.com/606ca67e54e3f68fa1be1f6b/608199cf31eaf43fa38b5d83_element_product_only.png"
+               src="/awair.png"
                alt="Sensors capturing data"
                width={600} // Approximate width, adjust as needed
                height={400} // Approximate height, adjust as needed
