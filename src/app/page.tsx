@@ -431,7 +431,7 @@ const fetchCsvData = useCallback(async (schoolName: string, testSpace: 'plants' 
       if (!selectedMonth) return; // Don't load if no month is selected
 
       const pollutantKeyForRawData = getRawDataKey(selectedPollutant);
-      const comparisonData: any[] = [];
+     const comparisonData: SchoolComparisonData[] = [];
 
       for (const school of schools) {
         const plantsDataRaw = await fetchCsvData(school, 'plants', selectedMonth);
