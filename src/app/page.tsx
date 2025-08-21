@@ -235,7 +235,7 @@ const getRawDataKey = (selectedPollutantKey: string): keyof CsvDataRow => {
     case 'avgVoc': return 'voc';
     case 'avgTemp': return 'temp';
     case 'avgHumid': return 'humid';
-    default: return 'score'; // Fallback to score if key not found
+    default: return 'pm25'; // Fallback to score if key not found
   }
 };
 
