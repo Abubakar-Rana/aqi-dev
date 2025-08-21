@@ -1532,6 +1532,13 @@ export default function Home() {
             height={80} // Specify height
             className="rounded-lg shadow-md object-cover"
           />
+          <Image
+                src="/EcoSmartLogo.png" // Use Image component
+                alt="EcoSmart Campus Logo"
+                width={60} // Specify width
+                height={60} // Specify height
+                className="rounded-lg shadow-md object-cover"
+              />
           {/* <h1 className="text-3xl font-extrabold">BNU AQI Dashboard</h1> */}
         </div>
         <h1 className="text-4xl font-extrabold ml-auto mr-auto text-center text-gray-900 bg-white/20 backdrop-blur-sm px-8 py-4 rounded-2xl shadow-2xl border border-white/30">
@@ -1949,6 +1956,13 @@ export default function Home() {
                 alt="BNU AQI Logo"
                 width={80} // Specify width
                 height={80} // Specify height
+                className="rounded-lg shadow-md object-cover"
+              />
+              <Image
+                src="/EcoSmartLogo.png" // Use Image component
+                alt="EcoSmart Campus Logo"
+                width={60} // Specify width
+                height={60} // Specify height
                 className="rounded-lg shadow-md object-cover"
               />
             </div>
