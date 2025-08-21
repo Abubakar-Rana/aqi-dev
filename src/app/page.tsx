@@ -19,7 +19,6 @@ const BarChart = dynamic(() => import('recharts').then(m => m.BarChart), { ssr: 
 // Define the structure of your raw CSV data rows
 interface CsvDataRow {
   timestamp: string;
-  score: number; // Assuming 'score' is AQI
   temp: number;
   humid: number;
   co2: number;
@@ -38,7 +37,6 @@ interface SchoolComparisonData {
 // Add this new interface
 interface RawCsvParseRow {
   timestamp?: string;
-  score?: number;
   temp?: number;
   humid?: number;
   co2?: number;
@@ -51,7 +49,6 @@ interface RawCsvParseRow {
 // Define the structure for weekly aggregated data
 interface WeeklyDataRow {
   weekLabel: string; // e.g., "Jul Week 1"
-  avgScore: number;
   avgTemp: number;
   avgHumid: number;
   avgCo2: number;
