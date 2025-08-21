@@ -244,7 +244,7 @@ export default function Home() {
   // State variables for selected school, test space, pollutant, data, and dark mode
   const [selectedSchool, setSelectedSchool] = useState(schools[0]);
   const [selectedTestSpace, setSelectedTestSpace] = useState<'plants' | 'no-plants'>('plants');
-  const [selectedPollutant, setSelectedPollutant] = useState('avgScore'); // Default to AQI (score)
+  const [selectedPollutant, setSelectedPollutant] = useState('avgPm25'); // Default to AQI (score)
   const [selectedMonth, setSelectedMonth] = useState('June'); // Default to June as per your request
   const [data, setData] = useState<Record<string, Record<string, ProcessedSchoolData>>>(initialDataStructure);
   const [allSchoolsTestSpaceComparisonData, setAllSchoolsTestSpaceComparisonData] = useState<SchoolComparisonData[]>([]);
