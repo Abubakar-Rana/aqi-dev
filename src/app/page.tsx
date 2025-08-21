@@ -129,7 +129,6 @@ const aggregateDataWeekly = (data: CsvDataRow[]): WeeklyDataRow[] => {
   sortedEntries.forEach(([weekLabel, entry]) => {
     aggregated.push({
       weekLabel,
-      avgScore: entry.sum.score / entry.count,
       avgPm25: entry.sum.pm25 / entry.count,
       avgPm10: entry.sum.pm10 / entry.count,
       avgCo2: entry.sum.co2 / entry.count,
