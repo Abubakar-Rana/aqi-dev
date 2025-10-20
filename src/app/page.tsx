@@ -883,7 +883,7 @@ export default function Home() {
       </section>
 
 
-New Section: Plants for Air Quality
+
 <section className="p-6 max-w-7xl mx-auto mt-8">
   <div className={`p-6 rounded-xl ${cardClasses}`}>
     <h2 className="text-3xl font-bold mb-6 text-center text-green-600 dark:text-green-400">
