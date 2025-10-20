@@ -883,6 +883,92 @@ export default function Home() {
       </section>
 
 
+New Section: Plants for Air Quality
+<section className="p-6 max-w-7xl mx-auto mt-8">
+  <div className={`p-6 rounded-xl ${cardClasses}`}>
+    <h2 className="text-3xl font-bold mb-6 text-center text-green-600 dark:text-green-400">
+      Best Indoor Plants for Air Quality Improvement
+    </h2>
+    
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {/* Plant 1 - Aloe Vera */}
+      <div className="flex flex-col items-center text-center p-4 rounded-lg shadow-md bg-white dark:bg-gray-800">
+        <div className="relative w-full h-64 mb-4 rounded-lg overflow-hidden">
+          <Image
+            src="/aelovera.jpeg"
+            alt="Aloe Vera"
+            fill
+            className="object-contain"
+          />
+        </div>
+        <h3 className="text-xl font-bold text-green-600 dark:text-green-400 mb-2">
+          Aloe Vera
+        </h3>
+        <p className="text-sm italic text-gray-600 dark:text-gray-400">
+          Aloe barbadensis miller
+        </p>
+      </div>
+
+      {/* Plant 2 - Bamboo Palm */}
+      <div className="flex flex-col items-center text-center p-4 rounded-lg shadow-md bg-white dark:bg-gray-800">
+        <div className="relative w-full h-64 mb-4 rounded-lg overflow-hidden">
+          <Image
+            src="/bambo-palm.jpg"
+            alt="Bamboo Palm"
+            fill
+            className="object-contain"
+          />
+        </div>
+        <h3 className="text-xl font-bold text-green-600 dark:text-green-400 mb-2">
+          Bamboo Palm
+        </h3>
+        <p className="text-sm italic text-gray-600 dark:text-gray-400">
+          Chamaedorea seifrizii
+        </p>
+      </div>
+
+      {/* Plant 3 - Snake Plant */}
+      <div className="flex flex-col items-center text-center p-4 rounded-lg shadow-md bg-white dark:bg-gray-800">
+        <div className="relative w-full h-64 mb-4 rounded-lg overflow-hidden">
+          <Image
+            src="/Dracaena-Trifasciata.jpeg"
+            alt="Snake Plant"
+            fill
+            className="object-contain"
+          />
+        </div>
+        <h3 className="text-xl font-bold text-green-600 dark:text-green-400 mb-2">
+          Snake Plant
+        </h3>
+        <p className="text-sm italic text-gray-600 dark:text-gray-400">
+          Sansevieria trifasciata
+        </p>
+      </div>
+
+      {/* Plant 4 - Lady Palm */}
+<div className="flex flex-col items-center text-center p-4 rounded-lg shadow-md bg-white dark:bg-gray-800">
+  <div className="relative w-full h-64 mb-4 rounded-lg overflow-hidden">
+    <Image
+      src="/lady-palm.jpeg"
+      alt="Lady Palm"
+      fill
+      className="object-contain"
+    />
+  </div>
+  <h3 className="text-xl font-bold text-green-600 dark:text-green-400 mb-2">
+    Lady Palm
+  </h3>
+  <p className="text-sm italic text-gray-600 dark:text-gray-400">
+    Rhapis excelsa
+  </p>
+</div>
+    </div>
+  </div>
+</section>
+
+
+      
+
 
       {/* New Section: Program Leads */}
       <section className="p-6 max-w-7xl mx-auto mt-8">
